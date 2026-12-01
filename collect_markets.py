@@ -106,7 +106,7 @@ def snapshot(conn):
     markets = fetch_active_markets()
     saved = 0
     for m in markets:
-                if not SAVE_ALL and not matches_keywords(m.get("question")):
+        if not SAVE_ALL and not matches_keywords(m.get("question")):
             continue
         yes, no = parse_prices(m)
         if yes is None:
@@ -129,7 +129,6 @@ def snapshot(conn):
         saved += 1
     conn.commit()
     print(f"{ts}: scanned {len(markets)} markets, saved {saved} matching snapshots")
-
 
 def main():
     parser = argparse.ArgumentParser()
