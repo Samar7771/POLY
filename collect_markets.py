@@ -63,6 +63,8 @@ def fetch_active_markets(max_pages=100, page_size=100):
             },
             timeout=20,
         )
+        if resp.status_code == 422:
+            break  # API won't page any further
         resp.raise_for_status()
         batch = resp.json()
         if not batch:
