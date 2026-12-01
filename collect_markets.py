@@ -50,7 +50,7 @@ def init_db(conn):
     )
 
 
-def fetch_active_markets(max_pages=10, page_size=100):
+def fetch_active_markets(max_pages=100, page_size=100):
     markets = []
     for page in range(max_pages):
         resp = requests.get(
