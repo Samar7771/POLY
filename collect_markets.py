@@ -18,6 +18,7 @@ import requests
 
 GAMMA_URL = "https://gamma-api.polymarket.com/markets"
 DB_PATH = "markets.db"
+SAVE_ALL = True
 
 # Keywords for macro / financial / climate markets (the kinds you can
 # legally trade from Alberta via IBKR/Wealthsimple). Edit freely.
@@ -51,26 +52,37 @@ def init_db(conn):
 
 
 def fetch_active_markets(max_pages=100, page_size=100):
-    markets = []
-    for page in range(max_pages):
-        resp = requests.get(
-            GAMMA_URL,
-            params={
-                "active": "true",
-                "closed": "false",
-                "limit": page_size,
-                "offset": page * page_size,
-            },
-            timeout=20,
-        )
-        if resp.status_code == 422:
-            break  # API won't page any further
-        resp.raise_for_status()
-        batch = resp.json()
-        if not batch:
-            break
-        markets.extend(batch)
-    return markets
+    orderings = [
+        ("volume24hr", "false"), ("volume24hr", "true"),
+        ("volume", "false"), ("volume", "true"),
+        ("liquidity", "false"), ("liquidity", "true"),
+        ("startDate", "false"), ("startDate", "true"),
+        ("endDate", "false"), ("endDate", "true"),
+    ]
+    seen = {}
+    for order, ascending in orderings:
+        for page in range(max_pages):
+            resp = requests.get(
+                GAMMA_URL,
+                params={
+                    "active": "true",
+                    "closed": "false",
+                    "limit": page_size,
+                    "offset": page * page_size,
+                    "order": order,
+                    "ascending": ascending,
+                },
+                timeout=20,
+            )
+            if resp.status_code == 422:
+                break
+            resp.raise_for_status()
+            batch = resp.json()
+            if not batch:
+                break
+            for m in batch:
+                seen[m["id"]] = m
+    return list(seen.values())
 
 
 def parse_prices(m):
@@ -94,7 +106,7 @@ def snapshot(conn):
     markets = fetch_active_markets()
     saved = 0
     for m in markets:
-        if not matches_keywords(m.get("question")):
+                if not SAVE_ALL and not matches_keywords(m.get("question")):
             continue
         yes, no = parse_prices(m)
         if yes is None:
